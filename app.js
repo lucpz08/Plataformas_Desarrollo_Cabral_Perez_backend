@@ -16,6 +16,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
 app.use('/api', require('./src/routes/healthRoutes'));
+app.use('/api', require('./src/routes/authRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);
