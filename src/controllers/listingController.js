@@ -1,4 +1,5 @@
 const cardModel = require('../models/cardModel');
+const claimModel = require('../models/claimModel');
 const listingModel = require('../models/listingModel');
 const { CONDITIONS, INTENTS, LISTING_BULK_MAX, LISTING_MAX_DESCRIPTION, LISTING_MAX_PRICE, PROVINCES, ROLES } = require('../helpers/constants');
 const { badRequest, conflict, forbidden, notFound } = require('../helpers/httpError');
@@ -37,6 +38,13 @@ const normalizePrice = (intent, price) => {
     return value;
 }
 
+const claimForViewer = (claim, listing, viewer) => {
+    if (!claim) return null;
+    const involved = viewer && (viewer.id === listing.userId || viewer.id === claim.claimantId || viewer.role === ROLES.ADMIN);
+    if (involved) return claim;
+    return { status: claim.status, createdAt: claim.createdAt, closedAt: claim.closedAt };
+}
+
 const findOwnedOrFail = async (ID, userId) => {
     const listing = await listingModel.find(ID);
     if (!listing) throw notFound('La publicación ya no existe.');
@@ -73,11 +81,13 @@ exports.show = async (req, res) => {
     const canSee = listing && (listing.seller.status === 'activo' || listing.userId === viewer?.id || viewer?.role === ROLES.ADMIN);
     if (!canSee) throw notFound('Publicación no encontrada');
 
-    const [sameCard, sameSeller, sellerActiveListings, market] = await Promise.all([
+    const [sameCard, sameSeller, sellerActiveListings, market, activeClaim, lastClaim] = await Promise.all([
         listingModel.search({ cardId: listing.cardId, limit: RELATED_LIMIT + 1 }),
         listingModel.search({ userId: listing.userId, limit: RELATED_LIMIT + 1 }),
         listingModel.countActiveBySeller(listing.userId),
-        cardModel.getMarketSummary(listing.cardId)
+        cardModel.getMarketSummary(listing.cardId),
+        claimModel.findActiveForListing(listing.id),
+        claimModel.findLastForListing(listing.id)
     ]);
     const others = (list) => list.filter((other) => other.id !== listing.id).slice(0, RELATED_LIMIT);
 
@@ -87,6 +97,8 @@ exports.show = async (req, res) => {
             ...listing,
             seller: { ...listing.seller, activeListings: sellerActiveListings },
             market,
+            activeClaim: claimForViewer(activeClaim, listing, viewer),
+            lastClaim: claimForViewer(lastClaim, listing, viewer),
             related: { sameCard: others(sameCard), sameSeller: others(sameSeller) }
         }
     });

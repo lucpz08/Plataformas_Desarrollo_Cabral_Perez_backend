@@ -133,6 +133,19 @@ no se crea ninguna. Los datos del vendedor que viajan en cada publicación son s
 públicos (nunca el email). Las publicaciones de cuentas suspendidas solo las ven su dueño y los
 administradores.
 
+## Reservas
+
+| Método | Ruta | Acceso | Qué hace |
+|---|---|---|---|
+| `POST` | `/api/listings/:ID/claim` | Access token | Reserva la publicación y abre el chat con un mensaje inicial |
+| `PATCH` | `/api/claims/:ID/cancel` | Quien reservó o el dueño | Cancela la reserva y la publicación vuelve a estar disponible |
+| `PATCH` | `/api/claims/:ID/complete` | Dueño | Marca la transacción como completada y cierra la publicación |
+
+La primera persona que reserva se queda con la carta: la reserva corre dentro de una transacción
+que bloquea la publicación (`SELECT ... FOR UPDATE`), así que si dos usuarios reservan a la vez uno
+recibe `201` y el otro `409`. El detalle de una publicación incluye `activeClaim` y `lastClaim`;
+quién reservó solo lo ven el dueño, quien reservó y los administradores.
+
 ## Modelo de datos
 
 | Tabla | Contenido |

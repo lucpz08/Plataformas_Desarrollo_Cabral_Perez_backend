@@ -21,6 +21,7 @@ app.use('/api', require('./src/routes/cardRoutes'));
 app.use('/api', require('./src/routes/adminCardRoutes'));
 app.use('/api', require('./src/routes/collectionRoutes'));
 app.use('/api', require('./src/routes/listingRoutes'));
+app.use('/api', require('./src/routes/claimRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);
