@@ -1,6 +1,7 @@
 const connection = require('../../db');
 const cardModel = require('./cardModel');
-const { mapRow } = require('../helpers/caseHelper');
+const { mapRow, splitRow } = require('../helpers/caseHelper');
+const { cardColumns } = require('./sqlFragments');
 
 const ITEM_COLUMNS = `
     ci.id, ci.user_id, ci.card_id, ci.quantity, ci.card_condition AS \`condition\`, ci.language, ci.notes, ci.photo_url,
@@ -8,12 +9,7 @@ const ITEM_COLUMNS = `
     ci.created_at, ci.updated_at
 `;
 
-const CARD_COLUMNS = `
-    c.id AS card__id, c.name AS card__name, c.set_id AS card__set_id, c.set_name AS card__set_name,
-    c.set_total AS card__set_total, c.number AS card__number, c.type AS card__type, c.rarity AS card__rarity,
-    c.reference_price AS card__reference_price, c.image_small AS card__image_small, c.image_large AS card__image_large,
-    c.active AS card__active
-`;
+const CARD_COLUMNS = cardColumns('c', 'card');
 
 const OPEN_LISTING_COLUMNS = `
     ol.id AS open__id, ol.intent AS open__intent, ol.status AS open__status, ol.price AS open__price
@@ -23,20 +19,12 @@ const OPEN_LISTING_JOIN = `
     LEFT JOIN listings ol ON ol.collection_item_id = ci.id AND ol.status IN ('disponible', 'reservado')
 `;
 
-const pick = (row, prefix) => Object.fromEntries(
-    Object.entries(row)
-        .filter(([key]) => key.startsWith(prefix))
-        .map(([key, value]) => [key.slice(prefix.length), value])
-);
-
 exports.toItem = (row) => {
     if (!row) return null;
-    const base = Object.fromEntries(Object.entries(row).filter(([key]) => !key.includes('__')));
+    const { base, nested } = splitRow(row);
     const item = mapRow(base);
-    const card = pick(row, 'card__');
-    const open = pick(row, 'open__');
-    if (card.id !== undefined) item.card = card.id ? cardModel.toCard(card) : null;
-    if (open.id !== undefined) item.openListing = open.id ? mapRow(open) : null;
+    if (nested.card) item.card = nested.card.id ? cardModel.toCard(nested.card) : null;
+    if (nested.open) item.openListing = nested.open.id ? mapRow(nested.open) : null;
     return item;
 }
 

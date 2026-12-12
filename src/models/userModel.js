@@ -22,6 +22,12 @@ exports.toPublic = (row) => {
     return { ...user, rating: { average: Number(ratingAverage), count: Number(ratingCount) } };
 }
 
+exports.toProfile = (row) => {
+    if (!row || row.id === null) return null;
+    const { ratingAverage, ratingCount, ...profile } = mapRow(row);
+    return { ...profile, rating: { average: Number(ratingAverage), count: Number(ratingCount) } };
+}
+
 exports.findPublicById = async (ID) => {
     const query = `
         SELECT ${PUBLIC_COLUMNS}

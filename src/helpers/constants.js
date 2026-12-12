@@ -26,5 +26,11 @@ exports.LANGUAGES = ['ES', 'EN', 'JP'];
 exports.COLLECTION_MAX_QUANTITY = 99;
 exports.COLLECTION_NOTES_MAX_LENGTH = 200;
 
+exports.INTENTS = ['vender', 'cambiar', 'busco'];
+
+exports.LISTING_MAX_PRICE = 100000000;
+exports.LISTING_MAX_DESCRIPTION = 500;
+exports.LISTING_BULK_MAX = 50;
+
 exports.PASSWORD_MIN_LENGTH = 6;
 exports.PROFILE_BIO_MAX_LENGTH = 280;
