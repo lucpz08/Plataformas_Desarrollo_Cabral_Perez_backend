@@ -11,5 +11,13 @@ exports.PROVINCES = [
     'Salta', 'San Juan', 'San Luis', 'Santa Cruz', 'Santa Fe', 'Santiago del Estero', 'Tierra del Fuego', 'Tucumán'
 ];
 
+exports.CARD_TYPES = ['Fuego', 'Agua', 'Planta', 'Eléctrico', 'Psíquico', 'Lucha', 'Siniestro', 'Incoloro'];
+
+exports.CARD_RARITIES = ['Común', 'Poco común', 'Rara', 'Holo Rara', 'Ultra Rara', 'Secreta', 'Ilustración Especial'];
+
+exports.MAX_REFERENCE_PRICE = 100000000;
+
+exports.OPEN_LISTING_STATUSES = ['disponible', 'reservado'];
+
 exports.PASSWORD_MIN_LENGTH = 6;
 exports.PROFILE_BIO_MAX_LENGTH = 280;

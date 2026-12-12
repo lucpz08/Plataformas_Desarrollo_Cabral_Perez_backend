@@ -17,6 +17,8 @@ app.use(express.json());
 
 app.use('/api', require('./src/routes/healthRoutes'));
 app.use('/api', require('./src/routes/authRoutes'));
+app.use('/api', require('./src/routes/cardRoutes'));
+app.use('/api', require('./src/routes/adminCardRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);
