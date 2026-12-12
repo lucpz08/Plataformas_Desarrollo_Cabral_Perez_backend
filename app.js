@@ -19,6 +19,7 @@ app.use('/api', require('./src/routes/healthRoutes'));
 app.use('/api', require('./src/routes/authRoutes'));
 app.use('/api', require('./src/routes/cardRoutes'));
 app.use('/api', require('./src/routes/adminCardRoutes'));
+app.use('/api', require('./src/routes/collectionRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);
