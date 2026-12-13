@@ -1,6 +1,7 @@
 const connection = require('../../db');
 const bcrypt = require('bcrypt');
-const { mapRow } = require('../helpers/caseHelper');
+const { mapRow, splitRow } = require('../helpers/caseHelper');
+const { profileColumns, ratingJoin } = require('./sqlFragments');
 
 const PUBLIC_COLUMNS = `
     u.id, u.username, u.display_name, u.email, u.role, u.status, u.province, u.city, u.bio, u.avatar_url,
@@ -40,7 +41,7 @@ exports.findPublicById = async (ID) => {
 }
 
 exports.findAuthById = async (ID) => {
-    const [results] = await connection.query('SELECT id, display_name, role, status FROM users WHERE id = ?', [ID]);
+    const [results] = await connection.query('SELECT id, display_name, role, status, password_changed_at FROM users WHERE id = ?', [ID]);
     return mapRow(results[0]);
 }
 
@@ -73,4 +74,34 @@ exports.checkPassword = (password, passwordHash) => bcrypt.compare(password, pas
 
 exports.touchLastLogin = async (ID) => {
     await connection.query('UPDATE users SET last_login_at = UTC_TIMESTAMP() WHERE id = ?', [ID]);
+}
+
+exports.findProfileById = async (ID) => {
+    const [results] = await connection.query(`
+        SELECT u.bio, ${profileColumns('u', 'r', 'profile')}
+        FROM users u
+        ${ratingJoin('u', 'r')}
+        WHERE u.id = ?
+    `, [ID]);
+    if (!results[0]) return null;
+    const { base, nested } = splitRow(results[0]);
+    return { ...exports.toProfile(nested.profile), bio: base.bio };
+}
+
+exports.findPasswordById = async (ID) => {
+    const [results] = await connection.query('SELECT password FROM users WHERE id = ?', [ID]);
+    return results[0]?.password ?? null;
+}
+
+exports.updateProfile = async (ID, { displayName, username, email, bio, province, city, avatarUrl }) => {
+    await connection.query(`
+        UPDATE users
+        SET display_name = ?, username = ?, email = ?, bio = ?, province = ?, city = ?, avatar_url = ?
+        WHERE id = ?
+    `, [displayName, username, email, bio, province, city, avatarUrl, ID]);
+}
+
+exports.updatePassword = async (ID, password) => {
+    const passwordHash = await bcrypt.hash(password, 10);
+    await connection.query('UPDATE users SET password = ?, password_changed_at = UTC_TIMESTAMP() WHERE id = ?', [passwordHash, ID]);
 }

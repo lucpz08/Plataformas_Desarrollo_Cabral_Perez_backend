@@ -163,6 +163,33 @@ Todas las rutas requieren access token y solo muestran conversaciones en las que
 No se puede chatear con uno mismo ni abrir un chat nuevo con una cuenta suspendida, y a una cuenta
 suspendida no se le pueden enviar mensajes. El chat de una conversación ajena responde `404`.
 
+## Perfiles
+
+| Método | Ruta | Acceso | Qué hace |
+|---|---|---|---|
+| `GET` | `/api/users/:ID/profile` | Público | Perfil con publicaciones, álbum, reseñas recibidas y estadísticas |
+| `GET` | `/api/users/me/claims` | Access token | Reservas que hizo el usuario, con la publicación y el chat |
+| `PUT` | `/api/users/me` | Access token | Edita nombre, usuario, email, bio, ubicación y avatar |
+| `PATCH` | `/api/users/me/password` | Access token | Cambia la contraseña y devuelve tokens nuevos |
+
+El perfil público nunca incluye el email. El historial de publicaciones y las notas del álbum solo
+los ve el dueño (el historial también el administrador). Si la cuenta está suspendida, los demás solo
+ven la cabecera y las estadísticas (`hidden: true`).
+
+Al cambiar la contraseña, los tokens emitidos antes del cambio dejan de funcionar: si alguien tenía la
+sesión abierta en otro dispositivo, tiene que volver a ingresar.
+
+## Reseñas
+
+| Método | Ruta | Acceso | Qué hace |
+|---|---|---|---|
+| `GET` | `/api/reviews/pending` | Access token | Transacciones completadas que el usuario todavía no calificó |
+| `GET` | `/api/claims/:ID/feedback` | Access token | Contexto de la reseña: rol, contraparte y reseñas de cada uno (`null` si no participó) |
+| `POST` | `/api/claims/:ID/reviews` | Participante | Califica a la otra persona con `rating` (1 a 5), `tags` y `comment` |
+
+Solo se califican transacciones completadas, una vez por persona. Con 1 o 2 estrellas el comentario
+es obligatorio (al menos 10 caracteres) y las etiquetas que no están en la lista se descartan.
+
 ## Modelo de datos
 
 | Tabla | Contenido |

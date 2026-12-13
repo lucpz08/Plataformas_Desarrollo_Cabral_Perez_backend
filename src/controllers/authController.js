@@ -1,7 +1,7 @@
 const userModel = require('../models/userModel');
 const { PASSWORD_MIN_LENGTH, PROVINCES } = require('../helpers/constants');
 const { badRequest, conflict, forbidden, unauthorized } = require('../helpers/httpError');
-const { createAccessToken, createTokens, readBearer, verifyRefreshToken } = require('../helpers/tokenHelper');
+const { createAccessToken, createTokens, isIssuedBefore, readBearer, verifyRefreshToken } = require('../helpers/tokenHelper');
 const { isBlank, isEmail, isValidUsername, normalizeEmail, normalizeUsername, text } = require('../helpers/validation');
 
 const INVALID_CREDENTIALS = 'El email o la contraseña son incorrectos.';
@@ -82,6 +82,10 @@ exports.refreshToken = async (req, res) => {
     const user = await userModel.findPublicById(decodedToken.ID);
     if (!user) throw unauthorized('La cuenta ya no existe.');
     if (user.status !== 'activo') throw forbidden('Tu cuenta está suspendida.');
+    const auth = await userModel.findAuthById(user.id);
+    if (isIssuedBefore(decodedToken, auth.passwordChangedAt)) {
+        throw unauthorized('Tu contraseña cambió. Iniciá sesión de nuevo.');
+    }
 
     res.json({ success: true, accessToken: createAccessToken(user) });
 }

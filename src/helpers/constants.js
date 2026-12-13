@@ -36,3 +36,14 @@ exports.MESSAGE_MAX_LENGTH = 1000;
 
 exports.PASSWORD_MIN_LENGTH = 6;
 exports.PROFILE_BIO_MAX_LENGTH = 280;
+
+exports.REVIEW_COMMENT_MAX_LENGTH = 500;
+exports.REVIEW_LOW_RATING_MIN_COMMENT = 10;
+exports.REVIEW_TAGS = [
+    'Carta como se describió',
+    'Buena comunicación',
+    'Envío rápido',
+    'Pago al instante',
+    'Embalaje cuidado',
+    'Puntual en el encuentro'
+];

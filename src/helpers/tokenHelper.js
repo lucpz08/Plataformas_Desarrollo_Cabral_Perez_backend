@@ -22,6 +22,11 @@ exports.verifyAccessToken = (token) => jwt.verify(token, process.env.JWT_ACCESS_
 
 exports.verifyRefreshToken = (token) => jwt.verify(token, process.env.JWT_REFRESH_TOKEN_SECRET);
 
+exports.isIssuedBefore = (decodedToken, changedAt) => {
+    if (!changedAt) return false;
+    return decodedToken.iat < Math.floor(new Date(changedAt).getTime() / 1000);
+}
+
 exports.readBearer = (req) => {
     const authHeader = req.headers.authorization;
     if (!authHeader) return { error: 'Token de autenticación no proporcionado' };

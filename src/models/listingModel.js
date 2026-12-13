@@ -100,6 +100,11 @@ exports.findDetailed = async (ID) => {
     return exports.toListing(results[0]);
 }
 
+exports.findByUser = async (userId) => {
+    const [results] = await connection.query(`${SELECT_DETAILED} WHERE l.user_id = ? ORDER BY l.created_at DESC, l.id DESC`, [userId]);
+    return results.map(exports.toListing);
+}
+
 exports.findDetailedByIds = async (ids) => {
     if (ids.length === 0) return [];
     const [results] = await connection.query(`${SELECT_DETAILED} WHERE l.id IN (?) ORDER BY l.id`, [ids]);

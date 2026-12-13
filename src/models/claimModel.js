@@ -1,6 +1,6 @@
 const connection = require('../../db');
 const userModel = require('./userModel');
-const { mapRow, splitRow } = require('../helpers/caseHelper');
+const { mapRow, mapRows, splitRow } = require('../helpers/caseHelper');
 const { profileColumns, ratingJoin } = require('./sqlFragments');
 
 const SELECT_DETAILED = `
@@ -39,6 +39,44 @@ exports.findLastForListing = async (listingId) => {
         [listingId]
     );
     return exports.toClaim(results[0]);
+}
+
+exports.findByClaimant = async (userId) => {
+    const [results] = await connection.query(`
+        SELECT cl.*, (
+            SELECT cv.id FROM conversations cv
+            WHERE cv.listing_id = cl.listing_id
+            AND ((cv.user_one_id = cl.claimant_id AND cv.user_two_id = l.user_id) OR (cv.user_one_id = l.user_id AND cv.user_two_id = cl.claimant_id))
+            ORDER BY cv.id
+            LIMIT 1
+        ) AS conversation_id
+        FROM claims cl
+        INNER JOIN listings l ON l.id = cl.listing_id
+        WHERE cl.claimant_id = ?
+        ORDER BY cl.created_at DESC, cl.id DESC
+    `, [userId]);
+    return mapRows(results);
+}
+
+exports.findCompletedForUser = async (userId) => {
+    const [results] = await connection.query(`
+        SELECT cl.*
+        FROM claims cl
+        INNER JOIN listings l ON l.id = cl.listing_id
+        WHERE cl.status = 'completed' AND (cl.claimant_id = ? OR l.user_id = ?)
+        ORDER BY COALESCE(cl.closed_at, cl.created_at) DESC, cl.id DESC
+    `, [userId, userId]);
+    return mapRows(results);
+}
+
+exports.countCompletedForUser = async (userId) => {
+    const [[row]] = await connection.query(`
+        SELECT COUNT(*) AS total
+        FROM claims cl
+        INNER JOIN listings l ON l.id = cl.listing_id
+        WHERE cl.status = 'completed' AND (cl.claimant_id = ? OR l.user_id = ?)
+    `, [userId, userId]);
+    return Number(row.total);
 }
 
 exports.create = async ({ listingId, claimantId }, db = connection) => {
