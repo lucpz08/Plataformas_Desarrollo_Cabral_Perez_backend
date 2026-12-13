@@ -1,7 +1,7 @@
 # Riolup TCG — Backend
 
 API REST de Riolup TCG, consumida por la aplicación de la carpeta `frontend`.
-Final de Plataformas de Desarrollo (comisión ACN4AP) — Cabral, Pérez.
+Final de Plataformas de Desarrollo (comisión ACN4BV) — Cabral, Pérez.
 
 Construida con Node.js y Express. Los datos se guardan en MariaDB (compatible con MySQL).
 
@@ -26,6 +26,55 @@ Responde `"database": "conectada"` si la API llega a MariaDB.
 `npm run db:setup` borra y vuelve a crear todas las tablas, así que también sirve para
 volver a los datos de prueba. Como alternativa, se puede importar `database/riolup_tcg.sql`
 desde phpMyAdmin.
+
+## Usuarios de prueba
+
+| Rol | Email | Contraseña | Para probar |
+|---|---|---|---|
+| Administrador | `admin@riolup.com` | `admin123` | Rutas `/api/admin` |
+| Coleccionista | `mati@riolup.com` | `demo123` | Álbum, chats, coincidencias y una reseña pendiente |
+| Coleccionista | `nico@riolup.com` | `demo123` | Vende un Charizard reservable |
+| Coleccionista | `camila@riolup.com` | `demo123` | Tiene una carta reservada |
+| Coleccionista | `flor@riolup.com` | `demo123` | Vendió un Alakazam a Mati |
+| Coleccionista | `tomi@riolup.com` | `demo123` | Tiene publicaciones denunciadas |
+| Suspendida | `juli@riolup.com` | `demo123` | No puede ingresar (`403`) |
+
+## Probar la API con Postman
+
+En `postman/Riolup_TCG_API.postman_collection.json` está la colección con todas las rutas, ordenadas
+en carpetas. Para usarla: en Postman, **Import** → elegir el archivo.
+
+- La variable `baseUrl` apunta a `http://localhost:8888/api`.
+- Los pedidos **Login** guardan solos el access token y el refresh token; la colección manda el
+  access token como `Authorization: Bearer` en cada pedido.
+- Las carpetas están pensadas para correrse en orden (también con **Run collection**). La carpeta
+  **Administración** empieza mostrando que un coleccionista recibe `403` y después hace el login de
+  administrador.
+- Al terminar, `npm run db:setup` vuelve a los datos de prueba.
+
+## Autenticación y roles
+
+Hay dos tipos de usuario: **coleccionista** y **administrador**. El registro siempre crea
+coleccionistas; los administradores los crea otro administrador.
+
+1. `POST /api/auth/login` devuelve un **access token** (dura 15 minutos) y un **refresh token**
+   (dura 7 días), firmados con claves distintas.
+2. Las rutas protegidas reciben el access token en el header `Authorization: Bearer <token>`.
+   El middleware `requireAuth` lo verifica y vuelve a leer el usuario de la base en cada pedido,
+   así que una suspensión o un cambio de rol se aplican al instante.
+3. Las rutas `/api/admin` además pasan por `requireAdmin`, que responde `403` a un coleccionista.
+4. Cuando el access token vence, `GET /api/auth/refresh-token` (con el refresh token como Bearer)
+   devuelve uno nuevo.
+5. Al cambiar la contraseña aumenta el `token_version` del usuario, y los tokens emitidos antes
+   dejan de servir.
+
+| Código | Cuándo |
+|---|---|
+| `400` | Datos inválidos (`field` indica cuál) |
+| `401` | Sin token, token inválido o vencido (`code: "TOKEN_EXPIRED"` si solo venció) |
+| `403` | Cuenta suspendida (`code: "ACCOUNT_SUSPENDED"`) o el rol no alcanza |
+| `404` | El recurso no existe o el usuario no puede verlo |
+| `409` | Conflicto con el estado actual (por ejemplo, la carta ya fue reservada) |
 
 ## Variables de entorno
 
@@ -267,10 +316,12 @@ backend/
 ├── database/
 │   ├── riolup_tcg.sql    # Tablas y datos de prueba
 │   └── setup.js          # Importa el .sql (npm run db:setup)
+├── postman/
+│   └── Riolup_TCG_API.postman_collection.json
 ├── src/
-│   ├── controllers/      # Reciben la petición y arman la respuesta
-│   ├── helpers/          # Funciones de uso habitual (fechas, errores HTTP, nombres de columnas)
-│   ├── middleware/       # Autenticación (requireAuth, requireAdmin), rutas inexistentes y errores
+│   ├── controllers/      # Reciben la petición, validan y arman la respuesta
+│   ├── helpers/          # Errores HTTP, tokens, transacciones, validaciones y constantes
+│   ├── middleware/       # Autenticación (requireAuth, optionalAuth, requireAdmin), 404 y errores
 │   ├── models/           # Consultas a la base de datos
 │   └── routes/           # Definición de las URL
 ├── .env.example          # Variables de entorno de ejemplo
