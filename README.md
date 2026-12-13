@@ -146,6 +146,23 @@ que bloquea la publicación (`SELECT ... FOR UPDATE`), así que si dos usuarios 
 recibe `201` y el otro `409`. El detalle de una publicación incluye `activeClaim` y `lastClaim`;
 quién reservó solo lo ven el dueño, quien reservó y los administradores.
 
+## Chats
+
+Todas las rutas requieren access token y solo muestran conversaciones en las que participa el usuario.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/chats` | Conversaciones del usuario con el otro participante, la publicación, el último mensaje y los no leídos |
+| `GET` | `/api/chats/unread-count` | Total de mensajes sin leer |
+| `GET` | `/api/chats/contacts?query=` | Coleccionistas activos para iniciar un chat |
+| `POST` | `/api/chats` | Abre un chat con `peerId` (y opcionalmente `listingId`) o devuelve el que ya existe |
+| `GET` | `/api/chats/:ID` | Detalle de la conversación con sus mensajes |
+| `PATCH` | `/api/chats/:ID/read` | Marca como leídos los mensajes recibidos |
+| `POST` | `/api/chats/:ID/messages` | Envía un mensaje (`body`, hasta 1000 caracteres) |
+
+No se puede chatear con uno mismo ni abrir un chat nuevo con una cuenta suspendida, y a una cuenta
+suspendida no se le pueden enviar mensajes. El chat de una conversación ajena responde `404`.
+
 ## Modelo de datos
 
 | Tabla | Contenido |

@@ -22,6 +22,7 @@ app.use('/api', require('./src/routes/adminCardRoutes'));
 app.use('/api', require('./src/routes/collectionRoutes'));
 app.use('/api', require('./src/routes/listingRoutes'));
 app.use('/api', require('./src/routes/claimRoutes'));
+app.use('/api', require('./src/routes/chatRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);

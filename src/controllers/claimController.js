@@ -44,7 +44,7 @@ exports.store = async (req, res) => {
         const card = await cardModel.find(listing.cardId);
         const claimId = await claimModel.create({ listingId: listing.id, claimantId: userId }, db);
         await listingModel.setStatus(listing.id, 'reservado', db);
-        const conversationId = await conversationModel.getOrCreate({ userId, peerId: listing.userId, listingId: listing.id, claimId }, db);
+        const { ID: conversationId } = await conversationModel.getOrCreate({ userId, peerId: listing.userId, listingId: listing.id, claimId }, db);
         await conversationModel.addMessage({ conversationId, senderId: userId, body: OPENING_MESSAGES[listing.intent](card) }, db);
         return { claimId, conversationId };
     });
