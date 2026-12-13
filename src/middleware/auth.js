@@ -6,7 +6,7 @@ const authenticate = async (token) => {
     const decodedToken = verifyAccessToken(token);
     const user = await userModel.findAuthById(decodedToken.ID);
     if (!user) return { status: 401, message: 'La cuenta ya no existe' };
-    if (user.status !== 'activo') return { status: 403, message: 'Tu cuenta está suspendida' };
+    if (user.status !== 'activo') return { status: 403, message: 'Tu cuenta está suspendida', code: 'ACCOUNT_SUSPENDED' };
     if (isOutdated(decodedToken, user.tokenVersion)) {
         return { status: 401, message: 'Tu contraseña cambió. Iniciá sesión de nuevo.' };
     }
@@ -22,7 +22,7 @@ exports.requireAuth = async (req, res, next) => {
     try {
         const result = await authenticate(token);
         if (!result.user) {
-            return res.status(result.status).json({ success: false, message: result.message });
+            return res.status(result.status).json({ success: false, message: result.message, code: result.code });
         }
         req.user = result.user;
         next();
