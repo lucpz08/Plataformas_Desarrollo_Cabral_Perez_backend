@@ -69,6 +69,19 @@ exports.findCompletedForUser = async (userId) => {
     return mapRows(results);
 }
 
+exports.findIncomingActive = async (userId) => {
+    const [results] = await connection.query(`
+        SELECT cl.id, cl.listing_id, cl.claimant_id, cl.created_at, u.display_name AS claimant_name, c.name AS card_name
+        FROM claims cl
+        INNER JOIN listings l ON l.id = cl.listing_id
+        INNER JOIN cards c ON c.id = l.card_id
+        LEFT JOIN users u ON u.id = cl.claimant_id
+        WHERE cl.status = 'active' AND l.user_id = ? AND cl.claimant_id <> ?
+        ORDER BY cl.id
+    `, [userId, userId]);
+    return mapRows(results);
+}
+
 exports.countCompletedForUser = async (userId) => {
     const [[row]] = await connection.query(`
         SELECT COUNT(*) AS total

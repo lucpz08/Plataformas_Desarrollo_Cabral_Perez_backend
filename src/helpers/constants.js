@@ -47,3 +47,21 @@ exports.REVIEW_TAGS = [
     'Embalaje cuidado',
     'Puntual en el encuentro'
 ];
+
+exports.CONDITION_LABELS = {
+    mint: 'Mint',
+    near_mint: 'Near Mint',
+    excellent: 'Excelente',
+    good: 'Buena',
+    played: 'Jugada',
+    poor: 'Mala'
+};
+exports.CONDITION_VALUE_FACTORS = {
+    mint: 1.15,
+    near_mint: 1,
+    excellent: 0.8,
+    good: 0.6,
+    played: 0.4,
+    poor: 0.2
+};
+exports.VERIFIED_VALUE_BONUS = 0.05;

@@ -8,6 +8,7 @@ router.use('/collection', requireAuth);
 
 router.get('/collection', collectionController.index);
 router.get('/collection/stats', collectionController.stats);
+router.get('/collection/valuation', collectionController.valuation);
 router.post('/collection', collectionController.store);
 router.delete('/collection', collectionController.removeMany);
 router.patch('/collection/:ID/verification', collectionController.requestVerification);

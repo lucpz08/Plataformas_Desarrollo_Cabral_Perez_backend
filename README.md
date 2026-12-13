@@ -190,6 +190,19 @@ sesión abierta en otro dispositivo, tiene que volver a ingresar.
 Solo se califican transacciones completadas, una vez por persona. Con 1 o 2 estrellas el comentario
 es obligatorio (al menos 10 caracteres) y las etiquetas que no están en la lista se descartan.
 
+## Matches, notificaciones y valuación
+
+| Método | Ruta | Acceso | Qué hace |
+|---|---|---|---|
+| `GET` | `/api/matches` | Access token | Ofertas de las cartas que busca el usuario (`wanted`) y pedidos de cartas que tiene en su álbum (`demand`) |
+| `GET` | `/api/matches/count` | Access token | Cantidad de matches para el menú |
+| `GET` | `/api/notifications` | Access token | Últimas 12 novedades (matches, pedidos, reservas, reseñas pendientes y mensajes) con `unreadCount` |
+| `PATCH` | `/api/notifications/seen` | Access token | Marca todas las notificaciones como vistas |
+| `GET` | `/api/collection/valuation` | Access token | Valor estimado del álbum por estado, expansión y carta |
+
+La valuación parte del precio de referencia de cada carta y lo ajusta según el estado
+(de Mint ×1,15 a Mala ×0,2), con un 5 % extra si la carta está verificada.
+
 ## Modelo de datos
 
 | Tabla | Contenido |

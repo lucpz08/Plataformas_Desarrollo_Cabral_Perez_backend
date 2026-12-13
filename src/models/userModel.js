@@ -105,3 +105,7 @@ exports.updatePassword = async (ID, password) => {
     const passwordHash = await bcrypt.hash(password, 10);
     await connection.query('UPDATE users SET password = ?, password_changed_at = UTC_TIMESTAMP() WHERE id = ?', [passwordHash, ID]);
 }
+
+exports.markNotificationsSeen = async (ID) => {
+    await connection.query('UPDATE users SET notifications_seen_at = UTC_TIMESTAMP() WHERE id = ?', [ID]);
+}
