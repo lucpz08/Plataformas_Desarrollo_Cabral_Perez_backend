@@ -32,6 +32,10 @@ app.use('/api', require('./src/routes/adminRoutes'));
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(port, () => {
+app.listen(port, (error) => {
+    if (error) {
+        console.error(`No se pudo iniciar el servidor en el puerto ${port}: ${error.message}`);
+        process.exit(1);
+    }
     console.log('Servidor iniciado en: http://localhost:' + port);
 });
