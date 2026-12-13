@@ -111,6 +111,34 @@ exports.getMarketSummary = async (ID) => {
     };
 }
 
+const EMPTY_MARKET = { forSale: 0, forTrade: 0, wanted: 0, lowestPrice: null };
+
+exports.getMarketSummaries = async (cardIds) => {
+    if (cardIds.length === 0) return {};
+    const [rows] = await connection.query(`
+        SELECT
+            l.card_id,
+            SUM(l.intent = 'vender' AND l.price IS NOT NULL) AS for_sale,
+            SUM(l.intent = 'cambiar') AS for_trade,
+            SUM(l.intent = 'busco') AS wanted,
+            MIN(CASE WHEN l.intent = 'vender' THEN l.price END) AS lowest_price
+        FROM listings l
+        INNER JOIN users u ON u.id = l.user_id AND u.status = 'activo'
+        WHERE l.card_id IN (?) AND l.status = 'disponible'
+        GROUP BY l.card_id
+    `, [cardIds]);
+    const summaries = Object.fromEntries(cardIds.map((ID) => [ID, { ...EMPTY_MARKET }]));
+    rows.forEach((row) => {
+        summaries[row.card_id] = {
+            forSale: Number(row.for_sale ?? 0),
+            forTrade: Number(row.for_trade ?? 0),
+            wanted: Number(row.wanted ?? 0),
+            lowestPrice: row.lowest_price === null ? null : Number(row.lowest_price)
+        };
+    });
+    return summaries;
+}
+
 exports.getStats = async () => {
     const query = `
         SELECT

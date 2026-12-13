@@ -2,9 +2,12 @@ const cardModel = require('../models/cardModel');
 const { notFound } = require('../helpers/httpError');
 
 exports.index = async (req, res) => {
-    const { query, setId, type } = req.query;
-    const results = await cardModel.search({ query, setId, type });
-    res.json({ success: true, results });
+    const { query, setId, type, withMarket } = req.query;
+    const cards = await cardModel.search({ query, setId, type });
+    if (withMarket !== '1' && withMarket !== 'true') return res.json({ success: true, results: cards });
+
+    const markets = await cardModel.getMarketSummaries(cards.map((card) => card.id));
+    res.json({ success: true, results: cards.map((card) => ({ ...card, market: markets[card.id] })) });
 }
 
 exports.sets = async (req, res) => {
