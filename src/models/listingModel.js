@@ -188,3 +188,15 @@ exports.update = async (ID, { intent, price, description, province }) => {
 exports.setStatus = async (ID, status, db = connection) => {
     await db.query('UPDATE listings SET status = ? WHERE id = ?', [status, ID]);
 }
+
+exports.findOpenForModeration = async () => {
+    const [results] = await connection.query(`${SELECT_DETAILED} WHERE l.status IN ('disponible', 'reservado') ORDER BY l.id`);
+    return results.map(exports.toListing);
+}
+
+exports.takeDown = async (ID, { adminId, reason }, db = connection) => {
+    await db.query(`
+        UPDATE listings SET status = 'cancelado', moderated_at = UTC_TIMESTAMP(), moderated_by = ?, moderation_reason = ?
+        WHERE id = ?
+    `, [adminId, reason, ID]);
+}

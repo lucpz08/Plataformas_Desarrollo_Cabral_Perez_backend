@@ -177,7 +177,8 @@ los ve el dueño (el historial también el administrador). Si la cuenta está su
 ven la cabecera y las estadísticas (`hidden: true`).
 
 Al cambiar la contraseña, los tokens emitidos antes del cambio dejan de funcionar: si alguien tenía la
-sesión abierta en otro dispositivo, tiene que volver a ingresar.
+sesión abierta en otro dispositivo, tiene que volver a ingresar. Para eso cada usuario tiene un
+`token_version` que viaja dentro del token y aumenta con cada cambio de contraseña.
 
 ## Reseñas
 
@@ -202,6 +203,45 @@ es obligatorio (al menos 10 caracteres) y las etiquetas que no están en la list
 
 La valuación parte del precio de referencia de cada carta y lo ajusta según el estado
 (de Mint ×1,15 a Mala ×0,2), con un 5 % extra si la carta está verificada.
+
+## Denuncias
+
+| Método | Ruta | Acceso | Qué hace |
+|---|---|---|---|
+| `POST` | `/api/listings/:ID/reports` | Access token | Denuncia una publicación activa con `reason` (`fake`, `misleading`, `price`, `spam`, `other`) y `details` |
+
+No se puede denunciar la propia publicación ni denunciar dos veces la misma mientras siga pendiente.
+El detalle de la publicación incluye `reportedByMe` para mostrar que ya se denunció.
+
+## Administración
+
+Todas estas rutas requieren access token de un usuario con rol `admin`; un coleccionista recibe `403`.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `GET` | `/api/admin/dashboard` | Indicadores, publicaciones por semana, tipos, provincias, pendientes, top coleccionistas y actividad |
+| `GET` | `/api/admin/users` | Usuarios con filtros `query`, `role`, `status` y `sort` (`recent`, `name`, `rating`, `lastLogin`) |
+| `GET` | `/api/admin/users/counts` | Totales por estado y rol |
+| `POST` | `/api/admin/users` | Crea un usuario con rol y contraseña |
+| `PUT` | `/api/admin/users/:ID` | Edita datos, rol y, opcionalmente, la contraseña |
+| `PATCH` | `/api/admin/users/:ID/role` | Cambia el rol |
+| `PATCH` | `/api/admin/users/:ID/suspend` | Suspende con un motivo y cancela sus reservas activas |
+| `PATCH` | `/api/admin/users/:ID/reactivate` | Reactiva la cuenta |
+| `DELETE` | `/api/admin/users/:ID` | Elimina una cuenta sin transacciones ni reseñas |
+| `GET` | `/api/admin/moderation/counts` | Pendientes de cada cola de moderación |
+| `GET` | `/api/admin/moderation/verifications` | Verificaciones pendientes y últimas resueltas |
+| `PATCH` | `/api/admin/moderation/verifications/:ID/approve` | Aprueba una verificación |
+| `PATCH` | `/api/admin/moderation/verifications/:ID/reject` | Rechaza una verificación con `note` |
+| `GET` | `/api/admin/moderation/reports` | Denuncias pendientes agrupadas por publicación |
+| `PATCH` | `/api/admin/moderation/listings/:ID/dismiss-reports` | Descarta las denuncias de una publicación |
+| `PATCH` | `/api/admin/moderation/listings/:ID/take-down` | Da de baja una publicación con `reason` |
+| `GET` | `/api/admin/moderation/listings` | Publicaciones activas con alertas (precio, denuncias, vendedor suspendido) |
+| `GET` | `/api/admin/moderation/stale-reservations` | Reservas activas hace más de 7 días |
+| `PATCH` | `/api/admin/moderation/claims/:ID/release` | Libera una reserva trabada |
+
+Un administrador no puede cambiar su propio rol, suspenderse ni eliminarse, y siempre tiene que
+quedar al menos un administrador activo. Las cuentas con transacciones o reseñas no se eliminan:
+se suspenden. Suspender, dar de baja y liberar reservas corren dentro de transacciones.
 
 ## Modelo de datos
 

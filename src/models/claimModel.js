@@ -92,6 +92,26 @@ exports.countCompletedForUser = async (userId) => {
     return Number(row.total);
 }
 
+exports.findActiveInvolving = async (userId, { asOwner = true } = {}, db = connection) => {
+    const [results] = await db.query(`
+        SELECT cl.id, cl.listing_id, l.status AS listing_status
+        FROM claims cl
+        INNER JOIN listings l ON l.id = cl.listing_id
+        WHERE cl.status = 'active' AND (cl.claimant_id = ? ${asOwner ? 'OR l.user_id = ?' : ''})
+        FOR UPDATE
+    `, asOwner ? [userId, userId] : [userId]);
+    return mapRows(results);
+}
+
+exports.findStale = async (days) => {
+    const [results] = await connection.query(`
+        ${SELECT_DETAILED}
+        WHERE cl.status = 'active' AND cl.created_at < UTC_TIMESTAMP() - INTERVAL ? DAY
+        ORDER BY cl.created_at ASC, cl.id ASC
+    `, [days]);
+    return results.map(exports.toClaim);
+}
+
 exports.create = async ({ listingId, claimantId }, db = connection) => {
     const [result] = await db.query(
         "INSERT INTO claims (listing_id, claimant_id, status) VALUES (?, ?, 'active')",
@@ -105,4 +125,9 @@ exports.close = async (ID, { status, cancelledBy = null }, db = connection) => {
         'UPDATE claims SET status = ?, cancelled_by = ?, closed_at = UTC_TIMESTAMP() WHERE id = ?',
         [status, cancelledBy, ID]
     );
+}
+
+exports.cancelAndRelease = async ({ id, listingId }, cancelledBy, db = connection) => {
+    await exports.close(id, { status: 'cancelled', cancelledBy }, db);
+    await db.query("UPDATE listings SET status = 'disponible' WHERE id = ? AND status = 'reservado'", [listingId]);
 }

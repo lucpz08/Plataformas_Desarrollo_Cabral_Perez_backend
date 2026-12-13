@@ -1,9 +1,9 @@
 const jwt = require('jsonwebtoken');
 
-const buildPayload = (user) => ({ ID: user.id, nombre: user.displayName, role: user.role });
+const buildPayload = (user, version) => ({ ID: user.id, nombre: user.displayName, role: user.role, version });
 
-exports.createTokens = (user) => {
-    const payload = buildPayload(user);
+exports.createTokens = (user, version = 0) => {
+    const payload = buildPayload(user, version);
     return {
         accessToken: jwt.sign(payload, process.env.JWT_ACCESS_TOKEN_SECRET, {
             expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRES_IN || '15m'
@@ -14,7 +14,7 @@ exports.createTokens = (user) => {
     };
 }
 
-exports.createAccessToken = (user) => jwt.sign(buildPayload(user), process.env.JWT_ACCESS_TOKEN_SECRET, {
+exports.createAccessToken = (user, version = 0) => jwt.sign(buildPayload(user, version), process.env.JWT_ACCESS_TOKEN_SECRET, {
     expiresIn: process.env.JWT_ACCESS_TOKEN_EXPIRES_IN || '15m'
 });
 
@@ -22,10 +22,7 @@ exports.verifyAccessToken = (token) => jwt.verify(token, process.env.JWT_ACCESS_
 
 exports.verifyRefreshToken = (token) => jwt.verify(token, process.env.JWT_REFRESH_TOKEN_SECRET);
 
-exports.isIssuedBefore = (decodedToken, changedAt) => {
-    if (!changedAt) return false;
-    return decodedToken.iat < Math.floor(new Date(changedAt).getTime() / 1000);
-}
+exports.isOutdated = (decodedToken, tokenVersion) => (decodedToken.version ?? 0) !== tokenVersion;
 
 exports.readBearer = (req) => {
     const authHeader = req.headers.authorization;

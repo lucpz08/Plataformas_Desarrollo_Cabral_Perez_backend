@@ -1,13 +1,13 @@
 const userModel = require('../models/userModel');
 const { ROLES } = require('../helpers/constants');
-const { isIssuedBefore, readBearer, verifyAccessToken } = require('../helpers/tokenHelper');
+const { isOutdated, readBearer, verifyAccessToken } = require('../helpers/tokenHelper');
 
 const authenticate = async (token) => {
     const decodedToken = verifyAccessToken(token);
     const user = await userModel.findAuthById(decodedToken.ID);
     if (!user) return { status: 401, message: 'La cuenta ya no existe' };
     if (user.status !== 'activo') return { status: 403, message: 'Tu cuenta está suspendida' };
-    if (isIssuedBefore(decodedToken, user.passwordChangedAt)) {
+    if (isOutdated(decodedToken, user.tokenVersion)) {
         return { status: 401, message: 'Tu contraseña cambió. Iniciá sesión de nuevo.' };
     }
     return { user: { id: user.id, displayName: user.displayName, role: user.role } };

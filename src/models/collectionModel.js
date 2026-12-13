@@ -1,7 +1,8 @@
 const connection = require('../../db');
 const cardModel = require('./cardModel');
+const userModel = require('./userModel');
 const { mapRow, splitRow } = require('../helpers/caseHelper');
-const { cardColumns } = require('./sqlFragments');
+const { cardColumns, profileColumns, ratingJoin } = require('./sqlFragments');
 
 const ITEM_COLUMNS = `
     ci.id, ci.user_id, ci.card_id, ci.quantity, ci.card_condition AS \`condition\`, ci.language, ci.notes, ci.photo_url,
@@ -153,4 +154,64 @@ exports.removeMany = async (userId, ids) => {
     } finally {
         db.release();
     }
+}
+
+const SELECT_FOR_MODERATION = `
+    SELECT ${ITEM_COLUMNS}, ${CARD_COLUMNS},
+        ${profileColumns('u', 'r', 'owner')},
+        ${profileColumns('vu', 'vr', 'reviewer')}
+    FROM collection_items ci
+    INNER JOIN cards c ON c.id = ci.card_id
+    INNER JOIN users u ON u.id = ci.user_id
+    ${ratingJoin('u', 'r')}
+    LEFT JOIN users vu ON vu.id = ci.verified_by
+    ${ratingJoin('vu', 'vr')}
+`;
+
+const toModerationItem = (row) => {
+    const { nested } = splitRow(row);
+    const item = exports.toItem(row);
+    return {
+        ...item,
+        requestedAt: item.verificationRequestedAt ?? item.createdAt,
+        owner: userModel.toProfile(nested.owner),
+        reviewer: userModel.toProfile(nested.reviewer)
+    };
+}
+
+exports.findPendingVerifications = async () => {
+    const [results] = await connection.query(`
+        ${SELECT_FOR_MODERATION}
+        WHERE ci.verification = 'pending'
+        ORDER BY COALESCE(ci.verification_requested_at, ci.created_at) ASC, ci.id ASC
+    `);
+    return results.map(toModerationItem);
+}
+
+exports.findResolvedVerifications = async (limit) => {
+    const [results] = await connection.query(`
+        ${SELECT_FOR_MODERATION}
+        WHERE ci.verification IN ('verified', 'rejected') AND ci.verified_at IS NOT NULL
+        ORDER BY ci.verified_at DESC, ci.id DESC
+        LIMIT ?
+    `, [limit]);
+    return results.map(toModerationItem);
+}
+
+exports.countPendingVerifications = async () => {
+    const [[row]] = await connection.query("SELECT COUNT(*) AS total FROM collection_items WHERE verification = 'pending'");
+    return Number(row.total);
+}
+
+exports.findForUpdate = async (ID, db) => {
+    const [results] = await db.query('SELECT id, user_id, verification FROM collection_items WHERE id = ? FOR UPDATE', [ID]);
+    return mapRow(results[0]);
+}
+
+exports.resolveVerification = async (ID, { status, adminId, note }, db = connection) => {
+    await db.query(`
+        UPDATE collection_items
+        SET verification = ?, verified_at = UTC_TIMESTAMP(), verified_by = ?, verification_note = ?
+        WHERE id = ?
+    `, [status, adminId, note, ID]);
 }

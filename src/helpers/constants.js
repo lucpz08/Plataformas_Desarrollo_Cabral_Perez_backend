@@ -65,3 +65,8 @@ exports.CONDITION_VALUE_FACTORS = {
     poor: 0.2
 };
 exports.VERIFIED_VALUE_BONUS = 0.05;
+
+exports.MODERATION_REASON_MIN_LENGTH = 10;
+exports.REPORT_REASONS = ['fake', 'misleading', 'price', 'spam', 'other'];
+exports.REPORT_DETAILS_MAX_LENGTH = 300;
+exports.STALE_RESERVATION_DAYS = 7;

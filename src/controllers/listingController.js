@@ -1,6 +1,7 @@
 const cardModel = require('../models/cardModel');
 const claimModel = require('../models/claimModel');
 const listingModel = require('../models/listingModel');
+const reportModel = require('../models/reportModel');
 const { CONDITIONS, INTENTS, LISTING_BULK_MAX, LISTING_MAX_DESCRIPTION, LISTING_MAX_PRICE, PROVINCES, ROLES } = require('../helpers/constants');
 const { badRequest, conflict, forbidden, notFound } = require('../helpers/httpError');
 const { text } = require('../helpers/validation');
@@ -81,13 +82,14 @@ exports.show = async (req, res) => {
     const canSee = listing && (listing.seller.status === 'activo' || listing.userId === viewer?.id || viewer?.role === ROLES.ADMIN);
     if (!canSee) throw notFound('Publicación no encontrada');
 
-    const [sameCard, sameSeller, sellerActiveListings, market, activeClaim, lastClaim] = await Promise.all([
+    const [sameCard, sameSeller, sellerActiveListings, market, activeClaim, lastClaim, reportedByMe] = await Promise.all([
         listingModel.search({ cardId: listing.cardId, limit: RELATED_LIMIT + 1 }),
         listingModel.search({ userId: listing.userId, limit: RELATED_LIMIT + 1 }),
         listingModel.countActiveBySeller(listing.userId),
         cardModel.getMarketSummary(listing.cardId),
         claimModel.findActiveForListing(listing.id),
-        claimModel.findLastForListing(listing.id)
+        claimModel.findLastForListing(listing.id),
+        viewer ? reportModel.hasPending(listing.id, viewer.id) : false
     ]);
     const others = (list) => list.filter((other) => other.id !== listing.id).slice(0, RELATED_LIMIT);
 
@@ -99,6 +101,7 @@ exports.show = async (req, res) => {
             market,
             activeClaim: claimForViewer(activeClaim, listing, viewer),
             lastClaim: claimForViewer(lastClaim, listing, viewer),
+            reportedByMe,
             related: { sameCard: others(sameCard), sameSeller: others(sameSeller) }
         }
     });

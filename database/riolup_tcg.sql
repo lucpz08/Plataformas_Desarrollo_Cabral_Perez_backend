@@ -28,6 +28,7 @@ CREATE TABLE users (
   last_login_at DATETIME NULL,
   notifications_seen_at DATETIME NULL,
   password_changed_at DATETIME NULL,
+  token_version INT UNSIGNED NOT NULL DEFAULT 0,
   suspended_at DATETIME NULL,
   suspended_by INT UNSIGNED NULL,
   suspension_reason VARCHAR(300) NULL,
